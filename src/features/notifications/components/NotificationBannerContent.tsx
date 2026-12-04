@@ -51,6 +51,33 @@ export function NotificationBannerContent({
   kind?: string | undefined;
 }) {
   const activityStars = readActivityStars(actorActivity);
+  const stars = (
+    <span
+      className="gta-toast__stars"
+      role="img"
+      aria-label={
+        activityStars === null
+          ? "Нет данных об активности автора"
+          : `Активность автора: ${activityStars} из 5 за последний час на момент события`
+      }
+    >
+      {Array.from({ length: 5 }, (_, index) => {
+        const filled = activityStars !== null && index < activityStars;
+        return (
+          <span
+            key={index}
+            aria-hidden="true"
+            className={filled ? "gta-toast__star--filled" : "gta-toast__star--empty"}
+            style={{ animationDelay: `${280 + index * 140}ms` }}
+          >
+            {filled ? "★" : "☆"}
+          </span>
+        );
+      })}
+    </span>
+  );
+  // У сообщения подпись «Новое сообщение» не нужна: имя и звёзды в одной строке, баннер ниже.
+  const inlineHead = kind === "new_message";
 
   return (
     <>
@@ -58,33 +85,20 @@ export function NotificationBannerContent({
         {visual ?? <Avatar name={parts.headline} src={avatarUrl} size="sm" />}
       </span>
       <span className="gta-toast__body" data-kind={kind ?? "generic"}>
-        <span className="gta-toast__head">
-          <span className="gta-toast__kicker">{parts.kicker}</span>
-          <span
-            className="gta-toast__stars"
-            role="img"
-            aria-label={
-              activityStars === null
-                ? "Нет данных об активности автора"
-                : `Активность автора: ${activityStars} из 5 за последний час на момент события`
-            }
-          >
-            {Array.from({ length: 5 }, (_, index) => {
-              const filled = activityStars !== null && index < activityStars;
-              return (
-                <span
-                  key={index}
-                  aria-hidden="true"
-                  className={filled ? "gta-toast__star--filled" : "gta-toast__star--empty"}
-                  style={{ animationDelay: `${280 + index * 140}ms` }}
-                >
-                  {filled ? "★" : "☆"}
-                </span>
-              );
-            })}
+        {inlineHead ? (
+          <span className="gta-toast__head">
+            <span className="gta-toast__title min-w-0 truncate">{parts.headline}</span>
+            {stars}
           </span>
-        </span>
-        <span className="gta-toast__title">{parts.headline}</span>
+        ) : (
+          <>
+            <span className="gta-toast__head">
+              <span className="gta-toast__kicker">{parts.kicker}</span>
+              {stars}
+            </span>
+            <span className="gta-toast__title">{parts.headline}</span>
+          </>
+        )}
         {parts.detail ? <span className="gta-toast__desc">{parts.detail}</span> : null}
       </span>
     </>

@@ -220,6 +220,26 @@ function RootShell({ children }: { children: ReactNode }) {
             `,
           }}
         />
+        {/* Телефон в горизонтальном положении: заглушка «Поверните телефон» (атрибут data-rotate ставит RootComponent). */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+              #rotate-guard{display:none}
+              html[data-rotate="landscape"] #rotate-guard{position:fixed;inset:0;z-index:9999;display:flex;
+                flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1.5rem;
+                background:#0B0F1A;color:#fff;text-align:center;
+                font:600 1rem/1.4 Manrope,system-ui,-apple-system,sans-serif}
+              #rotate-guard .rotate-mark{width:3.5rem;height:3.5rem;border-radius:1rem;
+                display:flex;align-items:center;justify-content:center;
+                font:800 1.75rem/1 Manrope,system-ui,-apple-system,sans-serif;
+                background:linear-gradient(135deg,#FF4D8D,#FF9EC4);
+                animation:rotate-hint 2.4s ease-in-out infinite}
+              @keyframes rotate-hint{0%,100%{transform:rotate(-90deg)}40%,60%{transform:rotate(0)}}
+              @media (prefers-reduced-motion:reduce){#rotate-guard .rotate-mark{animation:none}}
+            `,
+          }}
+        />
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -258,6 +278,10 @@ function RootShell({ children }: { children: ReactNode }) {
             <i />
             <i />
           </span>
+        </div>
+        <div id="rotate-guard" role="alert">
+          <span className="rotate-mark" aria-hidden="true">Я</span>
+          <span>Поверните телефон вертикально</span>
         </div>
         {children}
         <Scripts />
@@ -307,6 +331,48 @@ function RootComponent() {
   useEffect(() => {
     installChunkRecovery();
     void ensureServiceWorker();
+  }, []);
+
+  // Только вертикальная ориентация на телефонах: portrait в манифесте работает только
+  // в установленном приложении на Android. На iPhone и в браузере показываем подсказку
+  // и сбрасываем «залипший» зум. Ориентацию берём из screen, а не из размера окна:
+  // клавиатура на Android уменьшает окно, но не поворачивает экран.
+  useEffect(() => {
+    const root = document.documentElement;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const baseContent = meta?.getAttribute("content") ?? "";
+    let timer = 0;
+    const phoneLandscape = () => {
+      const type = window.screen.orientation?.type;
+      const legacy = (window as unknown as { orientation?: number }).orientation;
+      const landscape = type ? type.startsWith("landscape") : Math.abs(legacy ?? 0) === 90;
+      const smallest = Math.min(window.screen.width, window.screen.height);
+      return landscape && smallest < 600 && window.matchMedia("(pointer: coarse)").matches;
+    };
+    const apply = () => {
+      if (phoneLandscape()) root.setAttribute("data-rotate", "landscape");
+      else root.removeAttribute("data-rotate");
+    };
+    const resetZoom = () => {
+      apply();
+      if (!meta || !baseContent) return;
+      meta.setAttribute("content", `${baseContent}, maximum-scale=1`);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => meta.setAttribute("content", baseContent), 400);
+    };
+    apply();
+    const orientation = window.screen.orientation as ScreenOrientation | undefined;
+    window.addEventListener("orientationchange", resetZoom);
+    window.addEventListener("resize", apply);
+    orientation?.addEventListener("change", resetZoom);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("orientationchange", resetZoom);
+      window.removeEventListener("resize", apply);
+      orientation?.removeEventListener("change", resetZoom);
+      root.removeAttribute("data-rotate");
+      if (meta && baseContent) meta.setAttribute("content", baseContent);
+    };
   }, []);
 
   // Сторож экрана: приложение считается запущенным только когда содержимое

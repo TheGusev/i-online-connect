@@ -8,7 +8,7 @@ import { videoPosterUrl } from "../video-poster";
  */
 import { useInfiniteQuery } from "@tanstack/react-query";
 import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, Images, Play, X, Download, FileText, Link2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Images, MessageCircle, Play, X, Download, FileText, Link2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -424,17 +424,19 @@ function GalleryViewerReady({
           </Button>
         ) : null}
       </div>
-      {onShowInChat || extraActions || item.kind === "image" || item.kind === "video" ? <div className="flex flex-wrap justify-center gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-2" style={{ opacity: 1 - progress }}>
-        {item.kind === "image" || item.kind === "video" ? <Button variant="secondary" onClick={() => void saveChatFile(item.mediaUrl, item.kind === "video" ? `video-${item.id}.mp4` : `photo-${item.id}.jpg`, item.kind === "image")}><Download />Сохранить</Button> : null}
+      {onShowInChat || extraActions || item.kind === "image" || item.kind === "video" ? <div
+        className="flex flex-nowrap items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-2 [&_button]:size-12 [&_button]:shrink-0 [&_button]:gap-0 [&_button]:rounded-full [&_button]:border [&_button]:border-primary/30 [&_button]:p-0 [&_button]:text-[0px] [&_button_svg]:size-5"
+        style={{ opacity: 1 - progress }}
+      >
+        {item.kind === "image" || item.kind === "video" ? <Button variant="secondary" aria-label="Сохранить" title="Сохранить" onClick={() => void saveChatFile(item.mediaUrl, item.kind === "video" ? `video-${item.id}.mp4` : `photo-${item.id}.jpg`, item.kind === "image")}><Download aria-hidden="true" /></Button> : null}
         {extraActions?.(item)}
         {onShowInChat ? <Button
           type="button"
           variant="secondary"
+          aria-label="Показать в чате"
+          title="Показать в чате"
           onClick={() => onShowInChat(item)}
-          className="rounded-full border border-primary/50 px-5 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
-        >
-          Показать в чате
-        </Button> : null}
+        ><MessageCircle aria-hidden="true" /></Button> : null}
       </div> : null}
     </div>
   );
