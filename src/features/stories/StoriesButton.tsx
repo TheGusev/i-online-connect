@@ -19,11 +19,13 @@ const css = `
 @keyframes live-stories-out{from{transform:translateY(var(--stories-offset,0px));opacity:1}to{transform:translateY(-105%);opacity:0}}
 @keyframes live-stories-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes live-stories-fade-out{from{opacity:1}to{opacity:0}}
+@keyframes live-stories-star-pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 3px currentColor)}50%{transform:scale(1.2);filter:drop-shadow(0 0 10px currentColor)}}
 .live-stories-sheet[data-state=open]{animation:live-stories-in 260ms ease-out}
 .live-stories-sheet[data-state=closed]{animation:live-stories-out 240ms ease-in}
 .live-stories-backdrop[data-state=open]{animation:live-stories-fade-in 260ms ease-out}
 .live-stories-backdrop[data-state=closed]{animation:live-stories-fade-out 240ms ease-in}
-@media(prefers-reduced-motion:reduce){.live-stories-sheet,.live-stories-backdrop{animation-duration:1ms!important}}
+.live-stories-star[data-unseen=true]{animation:live-stories-star-pulse 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.live-stories-sheet,.live-stories-backdrop{animation-duration:1ms!important}.live-stories-star[data-unseen=true]{animation:none}}
 `;
 
 /** Кнопки панели сторис: тот же вид, что у панели поста сообщества. */
@@ -344,7 +346,8 @@ function LiveStories({ ownerId }: { ownerId: string }) {
         <button type="button"
           aria-label={unseen ? "Истории: есть непросмотренные" : "Истории"}
           className="grid size-11 shrink-0 place-items-center rounded-full text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-          <Star aria-hidden="true" className={`size-5 ${unseen ? "text-primary" : ""}`}
+          <Star aria-hidden="true" data-unseen={unseen}
+            className={`live-stories-star size-5 ${unseen ? "fill-current text-primary" : ""}`}
             style={unseen ? { filter: "drop-shadow(0 0 5px currentColor)" } : undefined} />
         </button>
       </Dialog.Trigger>

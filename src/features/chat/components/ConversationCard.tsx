@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, CheckCheck, Pin, Star, StickyNote } from "lucide-react";
+import { Bookmark, Check, CheckCheck, Pin, StickyNote } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import type { Conversation } from "@/api";
@@ -113,7 +113,7 @@ export function ConversationCard({
             <Pin className="size-3 shrink-0 text-primary" aria-label="Закреплён" />
           ) : null}
           {conversation.favorite ? (
-            <Star className="size-3 shrink-0 text-primary" aria-label="В избранном" />
+            <Bookmark className="size-3 shrink-0 text-primary" aria-label="В избранном" />
           ) : null}
         </div>
         <p

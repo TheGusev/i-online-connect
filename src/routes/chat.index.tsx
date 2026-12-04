@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Ban, MessageCircle, MessagesSquare, Pin, PinOff, Search, Star, StarOff, X } from "lucide-react";
+import { Ban, Bookmark, BookmarkMinus, BookmarkPlus, MessageCircle, MessagesSquare, Pin, PinOff, Search, X } from "lucide-react";
 import { useState } from "react";
 import { useMinWidth } from "@/hooks/useMinWidth";
 import type { Conversation } from "@/api";
@@ -66,7 +66,7 @@ function ChatListPage() {
         <div role="group" aria-label="Выбор чатов" className="flex items-center gap-1">
           {([
             ["all", "Все", MessagesSquare],
-            ["favorite", "Избранное", Star],
+            ["favorite", "Избранное", Bookmark],
             ["awaiting", "Неотвеченные", MessageCircle],
           ] as const).map(([value, label, Icon]) => (
             <button
@@ -199,7 +199,7 @@ function ChatListPage() {
           disabled={preference.isPending}
           onClick={() => update("favorite", !target?.favorite)}
         >
-          {target?.favorite ? <StarOff /> : <Star />}
+          {target?.favorite ? <BookmarkMinus /> : <BookmarkPlus />}
           {target?.favorite ? "Убрать из избранного" : "В избранное"}
         </Button>
         {target ? <ConversationDangerActions conversation={target} onDone={() => setSelected(null)} /> : null}
