@@ -1,4 +1,5 @@
 import { registerPrivateMediaGuard } from "./media/private-guard.ts";
+import { registerAvatarThumbnails } from "./media/thumbnails.ts";
 /**
  * Точка входа API «Я Онлайн».
  *
@@ -100,6 +101,8 @@ await app.register(cors, {
 
 await app.register(cookie, {});
 registerPrivateMediaGuard(app);
+// Миниатюры фото профиля (?w=128|256|384) и бессрочный кэш их оригиналов.
+registerAvatarThumbnails(app);
 
 // Загрузка фото/видео профиля и видео-селфи верификации.
 await app.register(multipart, {

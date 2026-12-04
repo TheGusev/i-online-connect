@@ -39,6 +39,23 @@ export interface AvatarProps {
 
 const smallSizes = new Set(["xs", "sm", "list"]);
 
+/** Ширина миниатюры по размеру аватара (с запасом под экраны 3x). Сервер умеет 128, 256 и 384. */
+const THUMB_WIDTH: Record<keyof typeof sizeMap, number> = {
+  xs: 128,
+  sm: 128,
+  list: 128,
+  md: 256,
+  lg: 256,
+  xl: 384,
+};
+
+/** Фото профиля лежат как /api/media-file/<id>/<uuid>.jpg: для них просим миниатюру, остальные ссылки не трогаем. */
+const PROFILE_PHOTO = /^(?:https?:\/\/[^/]+)?\/(?:api\/media-file|media)\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.(?:jpe?g|png|webp)$/i;
+
+function thumbUrl(url: string | undefined, size: keyof typeof sizeMap): string | undefined {
+  return url && PROFILE_PHOTO.test(url) ? `${url}?w=${THUMB_WIDTH[size]}` : url;
+}
+
 /** Кольцо верификации. Анимация на паузе, пока аватар вне экрана. */
 export function TrustRing({ trust, size, children }: { trust: AvatarTrust; size: keyof typeof sizeMap; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -111,7 +128,7 @@ export function Avatar({
   trust,
   className,
 }: AvatarProps) {
-  const remote = mediaUrl(src);
+  const remote = thumbUrl(mediaUrl(src), size);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const near = useNearViewport(wrapperRef, loading === "lazy");
   const [view, setView] = useState<PhotoView>(() => {
