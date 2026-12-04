@@ -14,6 +14,14 @@ import { formatPrice } from "@/features/nearby/labels";
 
 export const notificationsQueryKey = ["notifications"] as const;
 
+/** Баннер нового сообщения ведёт сразу к нему: параметр ?m=<id> разбирает NotificationJump. */
+function openHref(href: string, kind: string, payload: Record<string, unknown>) {
+  const messageId = payload["messageId"];
+  return kind === "new_message" && typeof messageId === "string" && messageId
+    ? `${href}?m=${encodeURIComponent(messageId)}`
+    : href;
+}
+
 /** Closing system banners is also cancelled when the owning session ends. */
 function closeSystemNotifications(tag: string, channel: NotificationChannel) {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
@@ -111,7 +119,7 @@ export function useNotificationSocket() {
             id: incoming.id, actorActivity: payload["actorActivity"], kind: incoming.kind,
             description: typeof payload["preview"] === "string" ? payload["preview"] : undefined,
             avatarUrl: typeof payload["fromAvatarUrl"] === "string" ? payload["fromAvatarUrl"] : null,
-            action: href ? { label: "Открыть", onClick: channel.guard(() => window.location.assign(href)) } : undefined,
+            action: href ? { label: "Открыть", onClick: channel.guard(() => window.location.assign(openHref(href, incoming.kind, payload))) } : undefined,
           });
         } else if (document.visibilityState === "visible") {
           const { title, href, description } = describeNotification(incoming);
