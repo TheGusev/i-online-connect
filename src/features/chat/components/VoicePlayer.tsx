@@ -7,6 +7,8 @@ import { VoiceWaveform, useVoiceAudio } from "@/features/chat/components/VoiceWa
 import { pauseOthers, playNextAfter, registerVoice, toggleRate, useVoiceRate } from "@/features/chat/voicePlayback";
 
 const WAVE_BARS = 32;
+const SCRUB_THRESHOLD_PX = 6;
+const KEY_STEP_SECONDS = 5;
 
 function formatDuration(seconds: number) {
   const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
@@ -35,6 +37,7 @@ export function VoicePlayer({
   const [playError, setPlayError] = useState(false);
   const rate = useVoiceRate();
   const key = id ?? src;
+  const drag = useRef<{ x: number; y: number; active: boolean } | null>(null);
 
   const doPlay = () => {
     const audio = audioRef.current;
@@ -93,6 +96,24 @@ export function VoicePlayer({
     retry();
   };
 
+  /** Длина записи: из <audio>, пока метаданные не загрузились — из сообщения. */
+  const lengthOf = () => {
+    const audio = audioRef.current;
+    return audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : duration / 1000;
+  };
+
+  const seekTo = (clientX: number, element: HTMLElement) => {
+    const audio = audioRef.current;
+    const length = lengthOf();
+    const rect = element.getBoundingClientRect();
+    if (!audio || !(length > 0) || rect.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    audio.currentTime = ratio * length;
+    setCurrent(audio.currentTime);
+  };
+
+  const scrubEnabled = !failed && Boolean(audioUrl);
+
   return (
     <div data-no-swipe className="flex min-w-44 items-center gap-2" data-voice-id={key}>
       {audioUrl ? <audio ref={audioRef} src={audioUrl} preload="metadata" /> : null}
@@ -130,10 +151,67 @@ export function VoicePlayer({
         )}
       </Button>
       <div className="min-w-0 flex-1">
-        <VoiceWaveform peaks={peaks} progress={progress} bars={WAVE_BARS} mine={mine} />
-        <span className="sr-only" role="progressbar" aria-valuenow={Math.round(progress)}>
-          Прогресс голосового сообщения
-        </span>
+        <div
+          role="slider"
+          tabIndex={scrubEnabled ? 0 : -1}
+          aria-label="Перемотка голосового сообщения"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress)}
+          aria-valuetext={`${formatDuration(current)} из ${formatDuration(total)}`}
+          aria-disabled={!scrubEnabled}
+          data-no-gesture
+          className={cn("select-none py-1 touch-pan-y", scrubEnabled ? "cursor-pointer" : "cursor-default")}
+          onPointerDown={(event) => {
+            if (!scrubEnabled) return;
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            const mouse = event.pointerType === "mouse";
+            drag.current = { x: event.clientX, y: event.clientY, active: mouse };
+            if (mouse) {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              seekTo(event.clientX, event.currentTarget);
+            }
+          }}
+          onPointerMove={(event) => {
+            const state = drag.current;
+            if (!state) return;
+            if (!state.active) {
+              const dx = event.clientX - state.x;
+              const dy = event.clientY - state.y;
+              if (Math.abs(dx) < SCRUB_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy)) return;
+              state.active = true;
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }
+            seekTo(event.clientX, event.currentTarget);
+          }}
+          onPointerUp={(event) => {
+            const state = drag.current;
+            drag.current = null;
+            if (!state) return;
+            if (!state.active) {
+              const moved = Math.hypot(event.clientX - state.x, event.clientY - state.y);
+              if (moved < SCRUB_THRESHOLD_PX) seekTo(event.clientX, event.currentTarget);
+            }
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+          }}
+          onKeyDown={(event) => {
+            const audio = audioRef.current;
+            if (!audio || !scrubEnabled) return;
+            const step =
+              event.key === "ArrowRight" ? KEY_STEP_SECONDS : event.key === "ArrowLeft" ? -KEY_STEP_SECONDS : 0;
+            if (!step) return;
+            event.preventDefault();
+            audio.currentTime = Math.min(lengthOf(), Math.max(0, audio.currentTime + step));
+            setCurrent(audio.currentTime);
+          }}
+        >
+          <VoiceWaveform peaks={peaks} progress={progress} bars={WAVE_BARS} mine={mine} />
+        </div>
         <div
           className={cn(
             "mt-0.5 flex items-center justify-between gap-2 text-[11px]",
