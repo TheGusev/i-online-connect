@@ -19,7 +19,11 @@ import { KIND_LABEL } from './kinds';
 import { agoLabel } from './time';
 import type { BoardComment, BoardCommentInput, BoardPost, BoardReaction } from './types';
 
-/** Карточка, развёрнутая на экран. */
+/**
+ * Карточка, развёрнутая на экран. Карточка с фото сразу открывается на весь экран как история;
+ * лист с обсуждением остаётся под ним и показывается по кнопке «Обсуждение».
+ * Карточки без фото открываются в листе, как раньше.
+ */
 export function PostDetailSheet({
   spaceId,
   post,
@@ -44,26 +48,35 @@ export function PostDetailSheet({
   const [confirm, setConfirm] = useState(false);
   const [sheetToolbar, setSheetToolbar] = useState<HTMLDivElement | null>(null);
   const [photoToolbar, setPhotoToolbar] = useState<HTMLDivElement | null>(null);
-  const [photoOpen, setPhotoOpen] = useState(false);
+  /** Пост, для которого пользователь сам перешёл от фото к листу с обсуждением. */
+  const [sheetFor, setSheetFor] = useState<string | null>(null);
+  /** Фото раскрыто из листа: закрытие фото возвращает в лист. */
+  const [fromSheet, setFromSheet] = useState(false);
+  const image = post && post.kind === 'photo' && post.mediaUrl ? mediaUrl(post.mediaUrl) : undefined;
+  const photoOpen = Boolean(post && image) && sheetFor !== post?.id;
   const toolbarTarget = photoOpen ? photoToolbar : sheetToolbar;
   useEffect(() => {
-    setPhotoOpen(false);
+    setSheetFor(null);
+    setFromSheet(false);
     setConfirm(false);
   }, [post?.id]);
   const canManage = Boolean(post && myId && (post.authorId === myId || isHost));
   const close = () => {
-    if (photoOpen) {
-      setPhotoOpen(false);
-      return;
-    }
     setConfirm(false);
     onClose();
   };
-  const image = post && post.kind === 'photo' && post.mediaUrl ? mediaUrl(post.mediaUrl) : undefined;
+  const closeViewer = () => {
+    if (fromSheet) {
+      setFromSheet(false);
+      setSheetFor(post?.id ?? null);
+      return;
+    }
+    close();
+  };
 
   return (
     <>
-    <BottomSheet open={Boolean(post)} onClose={close}
+    <BottomSheet open={Boolean(post)} onClose={photoOpen ? closeViewer : close}
       title={post ? KIND_LABEL[post.kind] : ''}
       fixedFooter
       decoration={post ? <PostContour key={post.id} /> : null}
@@ -73,7 +86,10 @@ export function PostDetailSheet({
         <div className='space-y-3 pb-4'>
           {image ? (
             <button type='button' aria-label='Раскрыть фото'
-              onClick={() => setPhotoOpen(true)}
+              onClick={() => {
+                setFromSheet(true);
+                setSheetFor(null);
+              }}
               className='block w-full overflow-hidden rounded-2xl border border-border bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'>
               <img src={image} alt='Фото карточки'
                 className='max-h-72 w-full object-contain' />
@@ -149,6 +165,17 @@ export function PostDetailSheet({
               ) : null}
             </div>
           ) : null}
+          {photoOpen ? (
+            <div className='order-3 ml-auto flex shrink-0 items-center'>
+              <Button size='sm' variant='secondary' className='size-11 shrink-0 p-0'
+                onClick={() => {
+                  setFromSheet(false);
+                  setSheetFor(post.id);
+                }}>
+                <MessageCircle aria-hidden='true' /><span className='sr-only'>Обсуждение</span>
+              </Button>
+            </div>
+          ) : null}
             </>,
             toolbarTarget,
           ) : null}
@@ -156,10 +183,11 @@ export function PostDetailSheet({
       ) : null}
     </BottomSheet>
     <PostPhotoViewer
-      open={photoOpen && Boolean(post && image)}
+      open={photoOpen}
       src={image ?? ""}
       author={post?.authorName ?? "Автор"}
-      onClose={() => setPhotoOpen(false)}
+      caption={post?.text ?? ""}
+      onClose={closeViewer}
       toolbarRef={setPhotoToolbar}
     />
     </>
