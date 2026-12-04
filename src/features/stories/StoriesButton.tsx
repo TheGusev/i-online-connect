@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Eye, Pause, Play, Plus, Trash2, Volume2, VolumeX, X, Star, SendHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play, Plus, Trash2, Volume2, VolumeX, X, Star, SendHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, CSSProperties, PointerEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
@@ -11,6 +11,8 @@ import { groupStories } from "./model";
 import type { StoryCursor, StoryItem, StoryPage } from "./model";
 import { StoriesPreview } from "./StoriesPreview";
 import { StoryContour } from "./StoryContour";
+import { StoryRibbon } from "./StoryRibbon";
+import { StorySegments } from "./StorySegments";
 
 type Draft = { file: File; url: string; clientTempId: string; caption: string };
 const message = (error: unknown) => error instanceof Error ? error.message : "Не удалось выполнить действие";
@@ -371,6 +373,10 @@ function LiveStories({ ownerId }: { ownerId: string }) {
           ) : null}
           <div data-story-toolbar=""
             className={`${draft ? "hidden" : "flex"} absolute inset-x-0 bottom-0 z-30 items-center gap-1 border-t border-border bg-card/95 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl`}>
+            {current && !draft && authorGroup && authorTotal > 1 ? (
+              <StorySegments ids={authorGroup.items.map(item => item.id)} index={authorPosition}
+                disabled={busy} onSelect={choose} />
+            ) : null}
             <div data-story-authors=""
               className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button type="button" disabled={busy} aria-label="Добавить историю"
@@ -436,20 +442,13 @@ function LiveStories({ ownerId }: { ownerId: string }) {
                 onClick={() => setMuted(value => !value)} className={TOOL_FIRE}>
                 {muted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
               </button>}
-              {authorTotal > 1 ? (
-                <span className="shrink-0 px-1 text-xs tabular-nums text-muted-foreground"
-                  aria-label={`История ${authorPosition + 1} из ${authorTotal}`}>
-                  {authorPosition + 1} / {authorTotal}
-                </span>
-              ) : null}
               {current.mine ? (
-                <span className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary/10 px-3 text-sm font-semibold tabular-nums text-primary"
+                <span className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 px-3 text-sm font-semibold tabular-nums text-primary"
                   aria-label={`Просмотры: ${current.viewCount ?? 0}`}>
-                  <Eye aria-hidden="true" className="size-5" />
                   {current.viewCount ?? 0}
                 </span>
               ) : null}
-              {current.mine && <button type="button" aria-label="Удалить свою историю"
+              {current.mine && <button type="button" aria-label="Удалить свою историю" 
                 onClick={() => setConfirmDelete(true)} className={TOOL_FIRE}><Trash2 className="size-5" aria-hidden="true" /></button>}
               <button type="button" aria-label="Следующая история" disabled={position >= flat.length - 1}
                 onClick={next} className={`${TOOL_BASE} hidden bg-primary/10 text-primary hover:bg-primary/20 sm:grid`}><ChevronRight className="size-5" aria-hidden="true" /></button>
@@ -503,7 +502,7 @@ function LiveStories({ ownerId }: { ownerId: string }) {
               </p>
               {uploading && <div role="status" className="text-xs text-primary">
                 {uploadProgress >= 99 ? "Обрабатываем и публикуем…" : `Загружаем: ${Math.floor(uploadProgress)}%`}
-                <progress aria-label="Загрузка истории" max={100} value={uploadProgress} className="mt-1 block w-full" />
+                <StoryRibbon label="Загрузка истории" value={uploadProgress >= 99 ? 100 : uploadProgress} />
               </div>}
               <div className="flex items-center justify-end gap-1">
                 <button type="button" disabled={busy} onClick={() => {
@@ -552,7 +551,7 @@ function LiveStories({ ownerId }: { ownerId: string }) {
                 <div role="status" className="grid size-full place-items-center px-5 text-center text-sm text-white">
                   {mediaError || "Загружаем историю…"}
                 </div>}
-              {current.caption && <p className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4rem)] whitespace-pre-wrap break-words bg-gradient-to-t from-black/75 to-transparent px-4 pb-2 pt-8 text-sm text-white">{current.caption}</p>}
+              {current.caption && <p className={`pointer-events-none absolute inset-x-0 ${authorTotal > 1 ? "bottom-[calc(env(safe-area-inset-bottom)+4.75rem)]" : "bottom-[calc(env(safe-area-inset-bottom)+4rem)]"} whitespace-pre-wrap break-words bg-gradient-to-t from-black/75 to-transparent px-4 pb-2 pt-8 text-sm text-white`}>{current.caption}</p>}
             </div>
             {mediaError && <div className="absolute inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-40 rounded-xl bg-black/90 px-3 py-2 text-xs text-destructive">
               {mediaError}
