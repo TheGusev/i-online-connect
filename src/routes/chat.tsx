@@ -1,6 +1,7 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { getToken } from "@/api/client";
 import { ChatDesktopShell } from "@/features/chat/components/ChatDesktopShell";
+import { NotificationJump } from "@/features/chat/NotificationJump";
 import { useMinWidth } from "@/hooks/useMinWidth";
 
 export const Route = createFileRoute("/chat")({
@@ -20,6 +21,7 @@ function ChatLayout() {
   return (
     <>
       {desktop ? <ChatDesktopShell /> : null}
+      <NotificationJump />
       <Outlet />
     </>
   );
