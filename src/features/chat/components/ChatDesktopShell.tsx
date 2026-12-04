@@ -1,6 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import {
   Ban,
+  Bookmark,
+  BookmarkMinus,
+  BookmarkPlus,
   MapPin,
   MessageCircle,
   MessagesSquare,
@@ -8,8 +11,6 @@ import {
   PinOff,
   Search,
   Settings,
-  Star,
-  StarOff,
   Users,
   X,
 } from "lucide-react";
@@ -132,7 +133,7 @@ function ChatListPane({ activeId }: { activeId: string | null }) {
             {(
               [
                 ["all", "Все", MessagesSquare],
-                ["favorite", "Избранное", Star],
+                ["favorite", "Избранное", Bookmark],
                 ["awaiting", "Неотвеченные", MessageCircle],
               ] as const
             ).map(([value, label, Icon]) => (
@@ -279,7 +280,7 @@ function ChatListPane({ activeId }: { activeId: string | null }) {
           disabled={preference.isPending}
           onClick={() => update("favorite", !target?.favorite)}
         >
-          {target?.favorite ? <StarOff /> : <Star />}
+          {target?.favorite ? <BookmarkMinus /> : <BookmarkPlus />}
           {target?.favorite ? "Убрать из избранного" : "В избранное"}
         </Button>
         {target ? (
