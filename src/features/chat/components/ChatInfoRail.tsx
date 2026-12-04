@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarHeart, Images, Pin, PinOff, Star, StarOff } from "lucide-react";
+import { BookmarkMinus, BookmarkPlus, CalendarHeart, Images, Pin, PinOff } from "lucide-react";
 
 import type { Conversation } from "@/api";
 import { Avatar, Button, Chip, getTrustLevel } from "@/components/ds";
@@ -91,7 +91,7 @@ export function ChatInfoRail({
             disabled={preference.isPending}
             onClick={() => toggle("favorite", !conversation.favorite)}
           >
-            {conversation.favorite ? <StarOff /> : <Star />}
+            {conversation.favorite ? <BookmarkMinus /> : <BookmarkPlus />}
             {conversation.favorite ? "Убрать из избранного" : "В избранное"}
           </Button>
         </div>
