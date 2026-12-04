@@ -113,6 +113,7 @@ function SpaceDetailPage() {
   const candidates = useInviteCandidates(id, inviteQuery, inviteOpen);
   const invite = useInviteToSpace(id);
   const [discussionOpen, setDiscussionOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
   if (isPending) return <AppShell><ProfileCardSkeleton /></AppShell>;
 
@@ -183,6 +184,11 @@ function SpaceDetailPage() {
             onInvite={() => setInviteOpen(true)}
             onShare={() => setQrOpen(true)}
             onCreateEvent={() => setEventOpen(true)}
+            onAddMaterial={() => {
+              setDiscussionOpen(false);
+              setAddOpen(true);
+            }}
+            onOpenArchive={() => setDiscussionOpen(true)}
             onChangeCover={() => coverInput.current?.click()}
             updatingCover={updateCover.isPending}
             onPrivacyChange={(value) => updatePrivacy.mutate(value, {
@@ -235,9 +241,8 @@ function SpaceDetailPage() {
             isHost={space.isHost ?? false}
             canPhoto={canSendMedia}
             events={sortedEvents}
-            liveActive={room.active}
-            onOpenLive={() => setLiveOpen(true)}
-            onOpenDiscussion={() => setDiscussionOpen(true)}
+            addOpen={addOpen}
+            onAddOpenChange={setAddOpen}
           />
         ) : (
           <div className='flex shrink-0 items-center gap-2 px-4 pt-1 lg:px-6'>

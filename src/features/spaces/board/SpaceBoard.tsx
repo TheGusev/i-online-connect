@@ -1,12 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
-import { CalendarDays, MessageCircle, Plus } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
-import { Button } from '@/components/ds';
 import { ChatBackground } from '@/features/chat/components/ChatBackground';
 import { formatEventDate } from '@/features/spaces/labels';
-import { LiveIcon } from '@/features/spaces/live/LiveIcon';
 import { useSessionStore } from '@/store/useSessionStore';
 
 import { AddPostSheet } from './AddPostSheet';
@@ -30,7 +28,8 @@ function messageOf(error: unknown, fallback: string) {
 
 /**
  * Доска сообщества: сверху полка со старыми карточками (листается вправо и влево),
- * в середине чистое поле только со свежим, внизу панель действий как в эфире.
+ * в середине чистое поле только со свежим. Кнопки «Эфир», «Архив» и «Материал» находятся
+ * в меню сообщества; окно добавления материала открывается страницей (addOpen).
  */
 export function SpaceBoard({
   spaceId,
@@ -38,18 +37,16 @@ export function SpaceBoard({
   isHost,
   canPhoto,
   events,
-  liveActive,
-  onOpenLive,
-  onOpenDiscussion,
+  addOpen,
+  onAddOpenChange,
 }: {
   spaceId: string;
   isMember: boolean;
   isHost: boolean;
   canPhoto: boolean;
   events: BoardEvent[];
-  liveActive: boolean;
-  onOpenLive: () => void;
-  onOpenDiscussion: () => void;
+  addOpen: boolean;
+  onAddOpenChange: (open: boolean) => void;
 }) {
   const navigate = useNavigate();
   const myId = useSessionStore((state) => state.user?.id ?? null);
@@ -62,7 +59,6 @@ export function SpaceBoard({
   const latestId = posts[0]?.id ?? '';
   useMarkBoardRead(spaceId, isMember, latestId);
 
-  const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const [capacity, setCapacity] = useState(4);
@@ -101,7 +97,7 @@ export function SpaceBoard({
   };
 
   return (
-    <section className='relative isolate flex min-h-0 flex-1 flex-col'>
+    <section className='relative isolate flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]'>
       <ChatBackground />
       {shelf.length > 0 ? (
         <div className='shrink-0 px-4 pt-2 lg:px-6'>
@@ -152,7 +148,7 @@ export function SpaceBoard({
             <div>
               <p className='text-sm font-semibold text-foreground'>Здесь чисто</p>
               <p className='mt-1 max-w-xs text-xs text-muted-foreground'>
-                {isHost ? 'Добавьте материал: фото, ссылку, заметку или вопрос.' : 'Здесь появятся материалы создателя сообщества.'}
+                {isHost ? 'Добавьте материал через меню: фото, ссылку, заметку или вопрос.' : 'Здесь появятся материалы создателя сообщества.'}
               </p>
             </div>
           </div>
@@ -167,41 +163,7 @@ export function SpaceBoard({
         )}
       </div>
 
-      <footer className='flex shrink-0 items-center justify-between gap-2 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-2 lg:px-6'>
-        <Button
-          variant='secondary'
-          aria-label='Эфир'
-          onClick={onOpenLive}
-          className='h-12 shrink-0 gap-2 rounded-full px-4'
-        >
-          <LiveIcon active={liveActive} className='size-5' />
-          <span>Эфир</span>
-        </Button>
-
-        {isHost ? (
-          <button
-            type='button'
-            aria-label='Добавить материал'
-            onClick={() => setAdding(true)}
-            className='inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform active:scale-95'
-          >
-            <Plus className='size-5 shrink-0' aria-hidden='true' />
-            <span>Материал</span>
-          </button>
-        ) : null}
-
-        <Button
-          variant='secondary'
-          aria-label='Архив обсуждения'
-          onClick={onOpenDiscussion}
-          className='h-12 min-w-0 gap-2 rounded-full px-3'
-        >
-          <MessageCircle className='size-5 shrink-0' aria-hidden='true' />
-          <span className='text-xs'>Архив</span>
-        </Button>
-      </footer>
-
-      {isHost ? <AddPostSheet open={adding} onClose={() => setAdding(false)} canPhoto={canPhoto} onSubmit={submit} /> : null}
+      {isHost ? <AddPostSheet open={addOpen} onClose={() => onAddOpenChange(false)} canPhoto={canPhoto} onSubmit={submit} /> : null}
       <PostDetailSheet
         spaceId={spaceId}
         post={openPost}

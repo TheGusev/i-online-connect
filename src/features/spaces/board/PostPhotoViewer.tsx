@@ -4,11 +4,13 @@ import { PostContour } from "./PostContour";
 import { useEffect, useRef, useState } from "react";
 
 export function PostPhotoViewer({
-  open, src, author, onClose, toolbarRef,
+  open, src, author, caption, onClose, toolbarRef,
 }: {
   open: boolean;
   src: string;
   author: string;
+  /** Подпись поста: показывается под фото, когда листа карточки нет. */
+  caption?: string;
   onClose: () => void;
   toolbarRef: (node: HTMLDivElement | null) => void;
 }) {
@@ -40,7 +42,7 @@ export function PostPhotoViewer({
             <Dialog.Title className="min-w-0 truncate text-sm">
               {author} — фото
             </Dialog.Title>
-            <Dialog.Close aria-label="Вернуться к посту"
+            <Dialog.Close aria-label="Закрыть фото"
               className="grid size-11 shrink-0 place-items-center rounded-full text-white/80 hover:text-white">
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>
@@ -64,6 +66,11 @@ export function PostPhotoViewer({
             )}
           </main>
           <footer className="shrink-0 border-t border-white/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))]">
+            {caption ? (
+              <p className="max-h-24 overflow-y-auto whitespace-pre-wrap break-words px-1 pb-2 text-sm text-white/90">
+                {caption}
+              </p>
+            ) : null}
             <div ref={toolbarRef} data-post-photo-toolbar=""
               className="flex min-h-11 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" />
           </footer>

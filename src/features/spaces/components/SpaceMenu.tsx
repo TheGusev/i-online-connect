@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, CalendarPlus, ChevronDown, ImagePlus, Images, Info, Lock, LogOut, MoreHorizontal, Radio, Trash2, Unlock, UserPlus, UsersRound, QrCode } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronDown, ImagePlus, Images, Info, Lock, LogOut, MessageCircle, MoreHorizontal, Plus, Radio, Trash2, Unlock, UserPlus, UsersRound, QrCode } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { mediaUrl } from "@/api";
@@ -7,6 +7,7 @@ import type { SpaceDetail, SpaceEvent } from "@/api/types";
 import { Avatar, BottomSheet, Button, Chip, Modal } from "@/components/ds";
 import { cn } from "@/lib/utils";
 import { categoryLabels, formatLabels, formatSpaceAge } from "@/features/spaces/labels";
+import { LiveIcon } from "@/features/spaces/live/LiveIcon";
 
 import type { LiveRoom } from "../live/useLiveRoom";
 
@@ -39,6 +40,8 @@ export function SpaceMenu({
   onInvite,
   onShare,
   onCreateEvent,
+  onAddMaterial,
+  onOpenArchive,
   onPrivacyChange,
   onChangeCover,
   updatingCover,
@@ -60,6 +63,10 @@ export function SpaceMenu({
   onInvite: () => void;
   onShare: () => void;
   onCreateEvent: () => void;
+  /** Добавить материал на доску (только организатор). */
+  onAddMaterial: () => void;
+  /** Открыть архив обсуждения. */
+  onOpenArchive: () => void;
   onPrivacyChange: (isPrivate: boolean) => void;
   onChangeCover: () => void;
   updatingCover: boolean;
@@ -90,7 +97,11 @@ export function SpaceMenu({
               <p className="min-w-0 flex-1 text-sm font-semibold text-primary-ink">Эфир идёт сейчас · {room.speakingCount} говорят</p>
               <Button size="sm" onClick={run(onEnterLive)}>Войти</Button>
             </div>
-          ) : null}
+          ) : (
+            <Button variant="secondary" fullWidth onClick={run(onEnterLive)}>
+              <LiveIcon active={false} className="size-5" />Эфир
+            </Button>
+          )}
 
           <Section icon={<Info />} title="О сообществе">
             <p className="leading-relaxed text-foreground">{space.description}</p>
@@ -122,6 +133,9 @@ export function SpaceMenu({
           {space.isMember ? (
             <Button variant="secondary" fullWidth onClick={run(onGallery)}><Images aria-hidden="true" />Фото и видео</Button>
           ) : null}
+          {space.isMember || space.isHost ? (
+            <Button variant="secondary" fullWidth onClick={run(onOpenArchive)}><MessageCircle aria-hidden="true" />Архив обсуждения</Button>
+          ) : null}
           <Button variant="secondary" fullWidth onClick={run(onShare)}><QrCode aria-hidden="true" />Пригласить</Button>
           <Button variant="secondary" fullWidth onClick={onToggleDemo}>
             <Radio aria-hidden="true" />{demoLive ? "Выключить демо эфира" : "Включить демо эфира"}
@@ -129,6 +143,7 @@ export function SpaceMenu({
 
           {space.isHost ? (
             <>
+              <Button variant="secondary" fullWidth onClick={run(onAddMaterial)}><Plus aria-hidden="true" />Добавить материал</Button>
               <Button variant="secondary" fullWidth loading={updatingCover} onClick={run(onChangeCover)}><ImagePlus aria-hidden="true" />Изменить фото</Button>
               <Button variant="secondary" fullWidth onClick={run(onInvite)}><UserPlus aria-hidden="true" />Пригласить человека</Button>
               <Button variant="secondary" fullWidth onClick={run(onCreateEvent)}><CalendarPlus aria-hidden="true" />Создать встречу</Button>
