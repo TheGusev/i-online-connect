@@ -37,12 +37,14 @@ test('integration: actual chat hook blocks old callbacks and closes connecting s
   const react=uri(prefix+`export const useCallback=f=>f;export const useRef=v=>{const r={current:v};h.refs.push(r);return r;};export const useState=v=>{const a=h.states,i=a.length;a.push(v);return[v,x=>{a[i]=typeof x==='function'?x(a[i]):x;}];};export const useEffect=f=>{h.effects.push(f);};`);
   const api=uri(prefix+`export const API_URL='https://audit.invalid/api',WS_URL='wss://audit.invalid/ws',RESUME_EVENT='ya-online:resume';export const getToken=h.scope.getToken;export const getSessionRevision=()=>h.scope.capture().revision;export const isSessionCurrent=h.scope.isCurrent;`);
   const store=uri(prefix+`export const useSessionStore=selector=>selector(h.store);`);
+  const ws=uri(`export const createTicketSocket=url=>new globalThis.WebSocket(url);`);
   const source=await readFile(new URL('./useChatSocket.ts',import.meta.url),'utf8');
   const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
     .replace(/(["'])react\1/g,JSON.stringify(react)).replace(/(["'])@\/api(?:\/client)?\1/g,JSON.stringify(api))
     .replace(/(["'])@\/api\/session-scope\.mjs\1/g,JSON.stringify(new URL('../../api/session-scope.mjs',import.meta.url).href))
     .replace(/(["'])@\/api\/socket-lease\.mjs\1/g,JSON.stringify(new URL('../../api/socket-lease.mjs',import.meta.url).href))
-    .replace(/(["'])@\/store\/useSessionStore\1/g,JSON.stringify(store));
+    .replace(/(["'])@\/store\/useSessionStore\1/g,JSON.stringify(store))
+    .replace(/(["'])@\/api\/ws-connect\1/g,JSON.stringify(ws));
   const keys=['window','document','WebSocket'],original=new Map(keys.map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
   class WS {static CONNECTING=0;static OPEN=1;static CLOSED=3;readyState=0;sent=[];constructor(url){this.url=url;h.sockets.push(this);}close(){this.readyState=3;this.closed=true;}send(data){this.sent.push(data);}}
   const windowTarget=new EventTarget();windowTarget.location={origin:'https://audit.invalid'};

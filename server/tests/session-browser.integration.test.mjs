@@ -26,6 +26,7 @@ const { hashPassword } = await import("../src/auth/passwords.ts");
 const { registerErrorHandler } = await import("../src/http.ts");
 const chatWS = await import("../src/ws/chat.ts");
 const notificationWS = await import("../src/ws/notifications.ts");
+const wsTicket = await import("../src/ws/ticket.ts");
 const app = serverRequire("fastify")({ logger: false });
 registerErrorHandler(app);
 const A = randomUUID(), B = randomUUID(), conversationId = randomUUID(), spaceId = randomUUID();
@@ -108,6 +109,9 @@ try {
     const routes=Object.entries(mod).filter(([key,value])=>key.endsWith("Routes")&&typeof value==="function");
     assert.equal(routes.length,1);await app.register(routes[0][1],{prefix});
   }
+  // Same order as server/src/index.ts: the ticket bridge is installed before the socket routes.
+  wsTicket.registerWsTicketBridge(app);
+  await app.register(wsTicket.wsTicketRoutes,{prefix:"/api/ws-ticket"});
   for(const name of ["chat","notifications","live"]){
     const mod=await import(pathToFileURL(path.join(root,"server/src/ws",name+".ts")).href);
     const routes=Object.entries(mod).filter(([key,value])=>key.endsWith("Routes")&&typeof value==="function");
@@ -150,7 +154,7 @@ try {
         const u=new URL(url,location.href);
         if(u.host!==location.host)throw new Error("External WebSocket denied");
         if(protocols===undefined)super(url);else super(url,protocols);
-        const r={socket:this,path:u.pathname,opened:false,closed:false,sends:0};this.auditRecord=r;window.socketAudit.push(r);
+        const r={socket:this,path:u.pathname,ticket:u.searchParams.has("ticket"),token:u.searchParams.has("token"),opened:false,closed:false,sends:0};this.auditRecord=r;window.socketAudit.push(r);
         this.addEventListener("open",()=>{r.opened=true;});this.addEventListener("close",()=>{r.closed=true;});
       }
       send(data){this.auditRecord.sends++;return super.send(data);}
@@ -177,6 +181,8 @@ try {
     await t.test("A login establishes three real authenticated channels and httpOnly refresh cookie",async()=>{
       await login(A);await ready(A);
       assert.ok((await context.cookies()).some(c=>c.name==='ya_refresh'&&c.httpOnly));
+      const addressModes=await page.evaluate(()=>window.socketAudit.map(r=>r.ticket&&!r.token));
+      assert.ok(addressModes.length>=3&&addressModes.every(Boolean),"Sockets must connect with one-time tickets, never with a token in the address");
       chatWS.publishChatEvent(conversationId,{type:"typing",conversationId,authorId:B});
       await page.waitForFunction(()=>window.audit.state().chat.typing===true);
       authenticatedA=true;pass("A native WebSocket and httpOnly cookie");

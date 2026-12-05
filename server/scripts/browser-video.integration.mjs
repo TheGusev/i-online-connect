@@ -30,6 +30,8 @@ let browser;
 const errors = [];
 let stage = "initialization";
 const failedApi = [];
+const socketUrls = [];
+let ticketsIssued = 0;
 const origin = "https://xn--41a.site";
 const staticRoot = fs.realpathSync(path.join(root, "dist/static"));
 
@@ -63,6 +65,9 @@ try {
     assert.equal(routes.length, 1, "Ambiguous route export: " + name);
     await app.register(routes[0][1], { prefix });
   }
+  // Same prefix as server/src/index.ts: the client asks for a one-time WebSocket ticket.
+  const ticketModule = await moduleFromServer("src/ws/ticket.ts");
+  await app.register(ticketModule.wsTicketRoutes, { prefix: "/api/ws-ticket" });
   await app.ready();
 
   const password = "Audit-" + randomUUID() + "-Password9";
@@ -120,7 +125,7 @@ try {
     const context = await browser.newContext({
       serviceWorkers: "block", viewport: { width: 390, height: 844 }
     });
-    await context.routeWebSocket("**/*", ws => ws.close());
+    await context.routeWebSocket("**/*", ws => { socketUrls.push(ws.url()); ws.close(); });
 
     await context.route("**/*", async route => {
       const request = route.request();
@@ -153,6 +158,9 @@ try {
           ...(request.postDataBuffer()
             ? { payload: request.postDataBuffer() } : {})
         });
+        if (url.pathname === "/api/ws-ticket" && response.statusCode === 200) {
+          ticketsIssued++;
+        }
         if (response.statusCode >= 400) {
           failedApi.push({
             method: request.method(), path: url.pathname,
@@ -475,6 +483,12 @@ try {
   await second.page.screenshot({ path: path.join(out, "recipient-city.png") });
   assert.deepEqual(failedApi, [], "Unexpected failed API responses");
   assert.deepEqual(errors, [], "Browser runtime errors");
+  assert.ok(ticketsIssued > 0, "Browser did not request one-time WebSocket tickets");
+  assert.ok(
+    socketUrls.length > 0 &&
+      socketUrls.every(address => address.includes("ticket=") && !address.includes("token=")),
+    "WebSocket addresses must carry a ticket and never a token"
+  );
   console.log("REAL_API_BROWSER_PASS");
   console.log("VIDEO_BROWSER_PASS");
 } catch (error) {
