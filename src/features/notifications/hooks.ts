@@ -8,6 +8,7 @@ import type { AppNotification, NotificationFeed } from "@/api";
 import { getSessionRevision, isSessionCurrent } from "@/api/client";
 import { subscribeSessionChanges } from "@/api/session-scope.mjs";
 import { createNotificationChannel, type NotificationChannel } from "@/api/notification-channel.mjs";
+import { createTicketSocket } from "@/api/ws-connect";
 import { resolveWsUrl } from "@/features/chat/useChatSocket";
 import { useSessionStore } from "@/store/useSessionStore";
 import { formatPrice } from "@/features/nearby/labels";
@@ -77,7 +78,7 @@ export function useNotificationSocket() {
     const channel: NotificationChannel = createNotificationChannel({
       getToken, getRevision: getSessionRevision, isCurrent: isSessionCurrent,
       subscribe: listener => subscribeSessionChanges(getToken, listener),
-      createSocket: token => new WebSocket(`${base}/notifications?token=${encodeURIComponent(token)}`),
+      createSocket: token => createTicketSocket(`${base}/notifications?token=${encodeURIComponent(token)}`),
       host: window, document, resumeEvent: RESUME_EVENT,
       onResume: () => {
         void queryClient.invalidateQueries({ queryKey: notificationsQueryKey });

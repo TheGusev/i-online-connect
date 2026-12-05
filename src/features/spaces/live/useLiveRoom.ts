@@ -6,6 +6,7 @@ import { applyCardEvent, dropOptimistic, restoreCard, upsertCard } from "./cards
 import { resolveWsUrl } from "@/features/chat/useChatSocket";
 import { getSessionRevision, isSessionCurrent } from "@/api/client";
 import { subscribeSessionChanges } from "@/api/session-scope.mjs";
+import { createTicketSocket } from "@/api/ws-connect";
 import { useSessionStore } from "@/store/useSessionStore";
 import { createRealLiveRoomHook } from "./real-live-room.mjs";
 
@@ -149,7 +150,7 @@ const useRealLiveRoom = createRealLiveRoomHook({
   api: spacesApi, cards: { applyCardEvent, dropOptimistic, restoreCard, upsertCard },
   useSessionStore, resolveWsUrl, resumeEvent: RESUME_EVENT,
   getWindow: () => typeof window === "undefined" ? undefined : window,
-  createSocket: url => new WebSocket(url), randomUUID: () => crypto.randomUUID(),
+  createSocket: url => createTicketSocket(url), randomUUID: () => crypto.randomUUID(),
   showError: message => { toast.error(message); },
 });
 const AUTHOR_COLORS = ["var(--primary)", "var(--community)", "var(--accent)", "var(--primary-ink)", "var(--community-ink)", "var(--primary-soft)"];

@@ -5,6 +5,7 @@ import type { Message } from "@/api";
 import { getSessionRevision, isSessionCurrent } from "@/api/client";
 import { subscribeSessionChanges } from "@/api/session-scope.mjs";
 import { createSocketLease, type SocketLease } from "@/api/socket-lease.mjs";
+import { createTicketSocket } from "@/api/ws-connect";
 import { useSessionStore } from "@/store/useSessionStore";
 
 export type ChatSocketStatus = "connecting" | "open" | "closed";
@@ -104,7 +105,7 @@ export function useChatSocket({ conversationId, onEvent, url }: UseChatSocketOpt
       if (!token || !lease.isActive()) { setStatus("closed"); return; }
       setStatus("connecting");
       let socket: WebSocket;
-      try { socket = new WebSocket(`${base}/chat/${conversationId}?token=${encodeURIComponent(token)}`); }
+      try { socket = createTicketSocket(`${base}/chat/${conversationId}?token=${encodeURIComponent(token)}`); }
       catch { setStatus("closed"); return; }
       ownedSocket = socket; socketRef.current = socket;
       socket.onopen = lease.guard(() => {
