@@ -14,6 +14,7 @@ import { RenameNoteChatButton } from "@/features/chat/NoteChatControls";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useKeyboardInset } from "@/hooks/useViewportHeight";
+import { XmasToggle, XmasGarland, XmasSnow, XmasCharacter, useXmasMode } from "@/features/chat/xmas";
 
 import type { MeetingKind, Message, MessageQuote } from "@/api";
 import { Avatar, Button, getTrustLevel } from "@/components/ds";
@@ -149,6 +150,7 @@ function ConversationPage() {
   const deleteMessage = useDeleteMessage(id);
 
   const keyboardInset = useKeyboardInset();
+  const [xmas] = useXmasMode();
   const [draft, setDraft] = useState("");
   const [meetingOpen, setMeetingOpen] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -510,7 +512,8 @@ function ConversationPage() {
         </div>
       ) : null}
       <FloatingPanel edge="top" panelRef={reading.topRef}>
-      <header className="border-b border-border bg-card/95 backdrop-blur">
+      <header className="relative border-b border-border bg-card/95 backdrop-blur">
+        {xmas ? <XmasGarland /> : null}
         <div className="mx-auto flex min-h-[60px] w-full max-w-3xl items-center gap-3 px-3 py-2.5">
           <Link
             to="/chat"
@@ -563,6 +566,7 @@ function ConversationPage() {
             </span>
           )}
 
+          <XmasToggle />
           <MediaGalleryButton onClick={() => setGalleryOpen(true)} className="size-10" />
           {isNotes && conversation ? (
             <RenameNoteChatButton key={conversation.id} conversation={conversation} />
@@ -580,6 +584,7 @@ function ConversationPage() {
 
       <div className="relative isolate flex min-h-0 flex-1 flex-col">
       <ChatBackground />
+      {xmas ? <XmasSnow /> : null}
       <main
         ref={scrollerRef}
         style={{ paddingTop: "calc(var(--top-h, 0px) + 1rem)", paddingBottom: "calc(var(--bot-h, 0px) + 1rem)" }}
@@ -591,7 +596,8 @@ function ConversationPage() {
           !isPending && messages && !initialScrollReady ? "invisible" : ""
         }`}
       >
-        <div ref={contentRef} className="mx-auto flex w-full max-w-3xl flex-col">
+        <div ref={contentRef} className="relative mx-auto flex w-full max-w-3xl flex-col">
+          {xmas ? <XmasCharacter scrollerRef={scrollerRef} contentRef={contentRef} grounded={Number(keyboardInset) > 0 || Boolean(replyTo)} /> : null}
           {shared.length > 0 ? (
             <p className="mb-4 rounded-2xl bg-primary-soft/50 px-4 py-2.5 text-xs text-primary-ink">
               Общее у вас: {shared.join(", ")}
