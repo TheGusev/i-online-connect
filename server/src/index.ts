@@ -60,6 +60,7 @@ import { trustRoutes } from "./routes/trust.ts";
 import { chatSocketRoutes } from "./ws/chat.ts";
 import { liveSocketRoutes } from "./ws/live.ts";
 import { notificationSocketRoutes } from "./ws/notifications.ts";
+import { registerWsTicketBridge, wsTicketRoutes } from "./ws/ticket.ts";
 
 const app = Fastify({
   logger: {
@@ -207,6 +208,9 @@ await app.register(
   },
   { prefix: "/api/admin" },
 );
+// Билеты WebSocket: хук должен быть подключён до регистрации сокетов.
+registerWsTicketBridge(app);
+await app.register(wsTicketRoutes, { prefix: "/api/ws-ticket" });
 await app.register(chatSocketRoutes, { prefix: "/ws" });
 await app.register(notificationSocketRoutes, { prefix: "/ws" });
 await app.register(liveSocketRoutes, { prefix: "/ws" });
