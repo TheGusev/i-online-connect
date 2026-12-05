@@ -12,7 +12,7 @@ const { WS_TICKET_TTL_MS, consumeWsTicket, issueWsTicket, registerWsTicketBridge
 const Fastify = (await import('fastify')).default;
 
 const app = Fastify();
-registerWsTicketBridge(app);
+registerWsTicketBridge(app, { isActive: async () => true });
 app.get('/ws/probe', async (request) => ({ token: request.query.token ?? null, ticket: request.query.ticket ?? null }));
 app.get('/api/other', async (request) => ({ ticket: request.query.ticket ?? null, token: request.query.token ?? null }));
 
