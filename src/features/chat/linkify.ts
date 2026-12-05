@@ -1,5 +1,10 @@
-/** Поиск ссылок в тексте сообщения. Создаём только http/https. */
-export type TextPart = { type: "text"; value: string } | { type: "link"; value: string; href: string };
+import { findPhones } from "./phones";
+
+/** Поиск ссылок и телефонов в тексте сообщения. Ссылки создаём только http/https, телефоны — tel:. */
+export type TextPart =
+  | { type: "text"; value: string }
+  | { type: "link"; value: string; href: string }
+  | { type: "phone"; value: string; href: string };
 
 // http(s)://…, www.… или домен.зона[/путь]; перед совпадением не должно быть «@» или буквы (e-mail, середина слова).
 const LINK_RE = /(^|[^\p{L}\p{N}@._\/-])((?:https?:\/\/|www\.)[^\s<>]+|(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}(?::\d+)?(?:\/[^\s<>]*)?)/giu;
@@ -24,7 +29,7 @@ function bareDomainOk(raw: string): boolean {
   return KNOWN_TLDS.has(tld);
 }
 
-export function splitLinks(text: string): TextPart[] {
+function splitUrls(text: string): TextPart[] {
   const parts: TextPart[] = [];
   let last = 0;
   for (const match of text.matchAll(LINK_RE)) {
@@ -48,6 +53,25 @@ export function splitLinks(text: string): TextPart[] {
   }
   if (last < text.length) parts.push({ type: "text", value: text.slice(last) });
   return parts;
+}
+
+/** Ссылки ищем первыми; телефоны — только в оставшемся тексте, чтобы цифры внутри ссылок не становились номерами. */
+export function splitLinks(text: string): TextPart[] {
+  const result: TextPart[] = [];
+  for (const part of splitUrls(text)) {
+    if (part.type !== "text") {
+      result.push(part);
+      continue;
+    }
+    let last = 0;
+    for (const phone of findPhones(part.value)) {
+      if (phone.start > last) result.push({ type: "text", value: part.value.slice(last, phone.start) });
+      result.push({ type: "phone", value: part.value.slice(phone.start, phone.end), href: `tel:${phone.tel}` });
+      last = phone.end;
+    }
+    if (last < part.value.length) result.push({ type: "text", value: part.value.slice(last) });
+  }
+  return result;
 }
 
 function toHref(raw: string): string | null {
