@@ -188,6 +188,9 @@ try {
         }
         if (p === "/api/auth/me") return json(user);
         if (p === "/api/auth/refresh") return json({ token });
+                if (p === "/api/ws-ticket" && req.method() === "POST") {
+          return json({ ticket: "audit-ticket", expiresIn: 30 });
+        }
         if (p === "/api/auth/identities") return json([]);
         if (p === "/api/chat/conversations") {
           if (req.method() === "POST") {
