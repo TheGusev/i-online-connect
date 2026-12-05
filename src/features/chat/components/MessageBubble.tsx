@@ -114,6 +114,7 @@ export const MessageBubble = memo(function MessageBubble({
       {swipe.offset > 4 ? <SwipeHint offset={swipe.offset} side="left" /> : null}
       <div
         data-bubble=""
+        data-xmas-walk={!deleted && !failed && !media && !file && !meeting && message.status !== "sending" ? "" : undefined}
         draggable={false}
         {...gestures.handlers}
         style={{
