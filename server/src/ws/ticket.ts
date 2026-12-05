@@ -11,14 +11,19 @@
  * действительный билет в обычный короткий токен и подставляет его в query.token:
  * дальше обработчики работают как раньше. Старый ?token= по-прежнему принимается.
  *
- * Билеты лежат в памяти процесса, как и комнаты сокетов (см. комментарий в ws/chat.ts):
- * при нескольких процессах PM2 нужно общее хранилище.
+ * Тот же хук проверяет, что аккаунт не заблокирован и не удалён (иначе токен
+ * пустой и сокет закрывается кодом 4401), и запоминает владельца сокета для
+ * ws/registry.ts, который закрывает сокеты при отзыве сессии.
+ *
+ * Билеты лежат в памяти процесса, как и комнаты сокетов (см. комментарий в
+ * ws/chat.ts): при нескольких процессах PM2 нужно общее хранилище.
  */
 import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 
 import { currentUserId, requireAuth } from "../auth/middleware.ts";
-import { signAccessToken } from "../auth/tokens.ts";
+import { signAccessToken, verifyAccessToken } from "../auth/tokens.ts";
+import { isAccountActive, registerSocketGuard, rememberSocketOwner } from "./registry.ts";
 
 export const WS_TICKET_TTL_MS = 30_000;
 const MAX_TICKETS = 20_000;
@@ -52,19 +57,39 @@ export function consumeWsTicket(ticket: string, now = Date.now()): string | null
   return entry.expiresAt > now ? entry.userId : null;
 }
 
+export interface WsBridgeOptions {
+  /** Проверка, что аккаунт активен; в тестах подменяется. */
+  isActive?: (userId: string) => Promise<boolean>;
+}
+
 /**
- * Подключать до регистрации сокетов: хук действует на маршруты, зарегистрированные после него.
- * Неверный, просроченный или уже использованный билет даёт пустой токен, и сокет закрывается кодом 4401.
+ * Подключать до регистрации сокетов и после плагина websocket: хук действует
+ * на маршруты, зарегистрированные после него. Неверный, просроченный или уже
+ * использованный билет, а также заблокированный аккаунт дают пустой токен,
+ * и сокет закрывается кодом 4401.
  */
-export function registerWsTicketBridge(app: FastifyInstance): void {
+export function registerWsTicketBridge(app: FastifyInstance, options: WsBridgeOptions = {}): void {
+  const isActive = options.isActive ?? isAccountActive;
+  registerSocketGuard(app);
   app.addHook("onRequest", async (request) => {
     if (!request.url.startsWith("/ws/")) return;
     const query = request.query as Record<string, unknown>;
-    const ticket = query["ticket"];
-    if (ticket === undefined) return;
-    const userId = typeof ticket === "string" ? consumeWsTicket(ticket) : null;
-    delete query["ticket"];
-    query["token"] = userId ? await signAccessToken(userId) : "";
+    let token = typeof query["token"] === "string" ? query["token"] : "";
+    let userId: string | null = null;
+    if (query["ticket"] !== undefined) {
+      const ticket = query["ticket"];
+      userId = typeof ticket === "string" ? consumeWsTicket(ticket) : null;
+      delete query["ticket"];
+      token = userId ? await signAccessToken(userId) : "";
+    } else if (token) {
+      try { userId = (await verifyAccessToken(token)).sub; } catch { userId = null; }
+    }
+    if (userId && !(await isActive(userId))) {
+      userId = null;
+      token = "";
+    }
+    query["token"] = token;
+    if (userId) rememberSocketOwner(request.raw, userId);
   });
 }
 

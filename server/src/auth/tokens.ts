@@ -12,6 +12,7 @@ import { query, queryOne } from "../db.ts";
 import type pg from "pg";
 import { env } from "../env.ts";
 import { unauthorized } from "../http.ts";
+import { closeUserSockets } from "../ws/registry.ts";
 
 const accessKey = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
 
@@ -87,14 +88,23 @@ export async function revokeRefreshToken(token: string): Promise<void> {
   );
 }
 
-/** Разлогинить пользователя на всех устройствах (смена пароля, удаление). */
+/**
+ * Разлогинить пользователя на всех устройствах (смена пароля, удаление).
+ * Открытые сокеты закрываем сразу: токен проверяется только при подключении,
+ * и без этого уже подключённая сессия жила бы дальше.
+ */
 export async function revokeAllForUser(userId: string, client?: pg.PoolClient): Promise<void> {
   const sql = "UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL";
-  if (client) { await client.query(sql, [userId]); return; }
+  if (client) {
+    await client.query(sql, [userId]);
+    closeUserSockets(userId);
+    return;
+  }
   await query(
     "UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
     [userId],
   );
+  closeUserSockets(userId);
 }
 
 /**
