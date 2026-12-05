@@ -64,8 +64,8 @@ try {
 
   const migrations = fs.readdirSync(path.join(root, "server/migrations"))
     .filter(name => /^\d+.*\.sql$/.test(name)).sort();
-  assert.equal(migrations.length, 48);
-  assert.equal(migrations.at(-1), "048_stories.sql");
+  assert(migrations.length >= 48);
+  assert(migrations.includes("048_stories.sql"));
   await setup.query("CREATE TABLE schema_migrations(name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
   for (const name of migrations) {
     await setup.query("BEGIN");

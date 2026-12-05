@@ -6,6 +6,7 @@ import { z } from "zod";
 import { currentUserId, requireAuth } from "../auth/middleware.ts";
 import { query, queryOne, transaction } from "../db.ts";
 import { HttpError, badRequest, forbidden, notFound } from "../http.ts";
+import { syncOfficialStories } from "../stories/broadcast.ts";
 import { prepareStoryMedia, removeStoryFile, storyFiles, storyPath } from "../stories/media.ts";
 
 const idParams = z.object({ id: z.string().uuid() });
@@ -26,6 +27,11 @@ const contact = (viewer: string, author: string) => `
       )
   )`;
 
+/**
+ * Свои истории, истории контактов из снимка аудитории и официальные
+ * (is_broadcast, дубли карточек «Я Онлайн») — видны всем активным пользователям.
+ * Блокировки действуют во всех случаях.
+ */
 const access = `
   s.deleted_at IS NULL AND s.expires_at>now()
   AND u.deleted_at IS NULL AND u.blocked_at IS NULL
@@ -36,7 +42,7 @@ const access = `
        OR (b.user_id=s.author_id AND b.blocked_id=$1)
   )
   AND (
-    s.author_id=$1 OR (
+    s.author_id=$1 OR s.is_broadcast OR (
       EXISTS (SELECT 1 FROM story_audience a WHERE a.story_id=s.id AND a.user_id=$1)
       AND ${contact("$1", "s.author_id")}
     )
@@ -334,5 +340,14 @@ export async function storyRoutes(app: FastifyInstance) {
   };
   const timer = setInterval(() => { void cleanup(); }, 3600000);
   timer.unref();
-  app.addHook("onClose", async () => { clearInterval(timer); });
+  // Дубли карточек официального сообщества (выключено, пока пуста OFFICIAL_SPACE_IDS).
+  const broadcastTimer = setInterval(() => { void syncOfficialStories(app.log); }, 60000);
+  broadcastTimer.unref();
+  const broadcastStart = setTimeout(() => { void syncOfficialStories(app.log); }, 20000);
+  broadcastStart.unref();
+  app.addHook("onClose", async () => {
+    clearInterval(timer);
+    clearInterval(broadcastTimer);
+    clearTimeout(broadcastStart);
+  });
 }
