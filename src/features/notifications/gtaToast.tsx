@@ -46,6 +46,8 @@ function GtaBanner({
       type="button"
       className="gta-toast urgent-tile"
       data-leaving={leaving ? "true" : "false"}
+      // Открытое модальное окно отключает нажатия на странице; баннер должен оставаться нажимаемым.
+      style={{ pointerEvents: "auto" }}
       onClick={() => {
         onOpen?.();
         setLeaving(true);

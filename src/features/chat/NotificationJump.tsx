@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 
 import { highlightMessageBubble } from "./message-highlight";
@@ -7,11 +8,14 @@ const WAIT_MS = 8000;
 const POLL_MS = 150;
 
 /**
- * Баннер «Новое сообщение» открывает чат с параметром ?m=<id>. Ждём, пока сообщение
+ * Баннер или центр уведомлений открывает чат с параметром ?m=<id>. Ждём, пока сообщение
  * появится в списке, прокручиваем к нему и подсвечиваем. Если его нет в загруженной
  * части истории, чат остаётся как есть (откроется на новых сообщениях).
+ * Эффект зависит от адреса: переход между чатами внутри раздела тоже срабатывает.
  */
 export function NotificationJump() {
+  const locationHref = useRouterState({ select: (state) => state.location.href });
+
   useEffect(() => {
     const url = new URL(window.location.href);
     const messageId = url.searchParams.get(PARAM);
@@ -71,7 +75,7 @@ export function NotificationJump() {
       window.clearInterval(poll);
       timers.forEach((timer) => window.clearTimeout(timer));
     };
-  }, []);
+  }, [locationHref]);
 
   return null;
 }
