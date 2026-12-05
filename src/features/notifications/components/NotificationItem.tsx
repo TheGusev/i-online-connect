@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Bell, CalendarDays, Heart, MessageCircle, MapPin, Trash2 } from "lucide-react";
 
 import type { AppNotification } from "@/api";
@@ -30,8 +30,11 @@ export function NotificationItem({
   onPick: () => void;
   compact?: boolean;
 }) {
+  const router = useRouter();
   const { title, description, href, conversationId, profileId, spaceId, eventId, listingId } =
     describeNotification(item);
+  const messageId =
+    typeof item.payload["messageId"] === "string" ? (item.payload["messageId"] as string) : null;
   const lot = useListing(listingId ?? "", item.kind === "urgent_final_call" && Boolean(listingId));
   const displayTitle = item.kind === "urgent_final_call" && lot.data?.currentPriceMinor != null
     ? `Скоро конец: цена сейчас ${formatPrice(lot.data.currentPriceMinor)}` : title;
@@ -76,6 +79,24 @@ export function NotificationItem({
   );
 
   if (conversationId && href?.startsWith("/chat/")) {
+    // Новое сообщение: открываем чат сразу на этом сообщении (?m=<id> разбирает NotificationJump).
+    if (item.kind === "new_message" && messageId) {
+      const target = `/chat/${encodeURIComponent(conversationId)}?m=${encodeURIComponent(messageId)}`;
+      return (
+        <a
+          href={target}
+          className={className}
+          onClick={(event) => {
+            onPick();
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            router.history.push(target);
+          }}
+        >
+          {content}
+        </a>
+      );
+    }
     return <Link to="/chat/$id" params={{ id: conversationId }} onClick={onPick} className={className}>{content}</Link>;
   }
   if (profileId && href?.startsWith("/profile/")) {
